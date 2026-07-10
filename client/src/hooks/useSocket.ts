@@ -13,16 +13,34 @@ export const useSocket = () => {
   useEffect(() => {
     if (!user) return;
 
-    const socket = io(SOCKET_URL, {
-      withCredentials: true,
-      auth: { token: (window as any).__socketToken || "" },
-    });
+    let cancelled = false;
 
-    socketRef.current = socket;
+    const connect = async () => {
+      try {
+        const resp = await fetch("/api/auth/socket-token", { credentials: "include" });
+        const json = await resp.json();
+        const token = json?.token || "";
+        if (cancelled) return;
+
+        const socket = io(SOCKET_URL, {
+          withCredentials: true,
+          auth: { token },
+        });
+
+        socketRef.current = socket;
+      } catch {
+        // If token minting fails, keep socket disconnected.
+      }
+    };
+
+    connect();
 
     return () => {
-      socket.disconnect();
+      cancelled = true;
+      socketRef.current?.disconnect();
+      socketRef.current = null;
     };
+
   }, [user]);
 
   return socketRef;

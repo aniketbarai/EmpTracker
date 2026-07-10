@@ -133,4 +133,14 @@ const getMe = asyncHandler(async (req, res) => {
 });
 
 
-module.exports = { login, createPassword, refresh, logout, forgotPassword, getMe };
+// @desc Mint a short-lived token for Socket.IO handshake
+// @route GET /api/auth/socket-token
+const socketToken = asyncHandler(async (req, res) => {
+  // req.user is set by protect
+  const accessToken = generateAccessToken(req.user._id, req.user.role);
+  // Keep it short-lived; socket uses this only for the WS auth middleware
+  // We don't change JWT secrets—just return a token.
+  res.json({ success: true, token: accessToken });
+});
+
+module.exports = { login, createPassword, refresh, logout, forgotPassword, getMe, socketToken };
